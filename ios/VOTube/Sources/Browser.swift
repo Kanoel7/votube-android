@@ -178,27 +178,27 @@ import WebKit
     }
 
     func userContentController(_ userContentController: WKUserContentController,
-                               didReceive message: WKScriptMessage) async throws -> Any? {
+                               didReceive message: WKScriptMessage) async -> (Any?, String?) {
         let origin = message.frameInfo.securityOrigin
         guard message.frameInfo.isMainFrame, origin.protocol == "https",
               [0,443].contains(origin.port),
               ["www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"].contains(origin.host),
-              let browser, let data = message.body as? [String:Any] else { return nil }
+              let browser, let data = message.body as? [String:Any] else { return (nil, "Invalid origin or message") }
         let id = data["id"] as? String ?? ""
         switch data["type"] as? String {
         case "storageSet", "storageDelete":
             if let key = data["key"] as? String { browser.store(key, data["rawJson"] as? String) }
         case "xhrAbort": tasks[id]?.cancel()
         case "xhrRequest":
-            guard !id.isEmpty, tasks[id] == nil, tasks.count < 20 else { throw URLError(.badServerResponse) }
+            guard !id.isEmpty, tasks[id] == nil, tasks.count < 20 else { return (nil, "Invalid or busy request") }
             let task = Task { [transport] in await transport.send(data, id: id) }
             tasks[id] = task
             defer { tasks[id] = nil }
-            return await task.value
+            return (await task.value, nil)
         case "notify":
             if let text = data["text"] as? String { browser.announce(String(text.prefix(220))) }
         default: break
         }
-        return true
+        return (true, nil)
     }
 }
