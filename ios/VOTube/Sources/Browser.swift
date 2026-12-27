@@ -35,7 +35,12 @@ import WebKit
                 guard let url = Bundle.main.url(forResource: name, withExtension: "js") else {
                     throw CocoaError(.fileNoSuchFile)
                 }
-                let code = try String(contentsOf: url, encoding: .utf8)
+                var code = try String(contentsOf: url, encoding: .utf8)
+                #if targetEnvironment(simulator)
+                if name == "vot-min.user" {
+                    code += "\nwindow.__smokeVOT = typeof vot.bootstrapContentScript === 'function';"
+                }
+                #endif
                 scripts.append(WKUserScript(source: Self.wrap(code),
                     injectionTime: name == "vot_ios_bridge" ? .atDocumentStart : .atDocumentEnd,
                     forMainFrameOnly: true))
@@ -132,12 +137,15 @@ import WebKit
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard ProcessInfo.processInfo.arguments.contains("--smoke") else { return }
         webView.callAsyncJavaScript("""
-            if (!window.__votubeExtensionsLoaded || !window.__votubeGmBridgeReady ||
+            if (!window.__smokeVOT || !window.__votubeExtensionsLoaded || !window.__votubeGmBridgeReady ||
                 typeof GM.xmlHttpRequest !== 'function' || GM_getValue('responseLanguage') !== 'ru') return false;
             GM_setValue('votube_sb_enabled', true);
             GM_setValue('votube_highlight_skip', true);
+            let blocked = false;
+            try { await GM.xmlHttpRequest({url:'https://example.invalid/blocked'}); }
+            catch (_) { blocked = true; }
             let result = await webkit.messageHandlers.votNative.postMessage({type:'storageSet',key:'test',rawJson:'{}'});
-            return result === true && !!document.querySelector('#votube-skip-highlight');
+            return blocked && result === true && !!document.querySelector('#votube-skip-highlight');
         """, arguments: [:], in: nil, in: .page) { result in
             if (try? result.get() as? Bool) == true {
                 let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

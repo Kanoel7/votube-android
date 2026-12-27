@@ -2,13 +2,13 @@ name: iPad build
 on:
   workflow_dispatch:
   push:
-    branches: [main, ipad-build]
+    branches: [main]
     paths: ['ios/**', 'app/src/main/assets/vot-min.user.js', 'app/src/main/assets/votube_extensions.js', '.github/workflows/ipad.yml']
 permissions:
   contents: read
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 25
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify shared extensions
+        run: node --test tests/extensions.test.cjs
       - name: Generate project
         run: |
           brew install xcodegen
