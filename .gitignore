@@ -4,6 +4,13 @@ build/
 app/build/
 *.apk
 *.aab
+*.ipa
+*.xcodeproj/
+DerivedData/
+*.mobileprovision
+*.p8
+*.pem
+*.xcuserstate
 *.ap_
 *.dex
 
