@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VOTube" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/yt_accent</item>
+        <item name="colorOnPrimary">@color/yt_text_primary</item>
+        <item name="colorSurface">@color/yt_surface</item>
+        <item name="colorOnSurface">@color/yt_text_primary</item>
+        <item name="android:windowBackground">@color/yt_bg_primary</item>
+        <item name="android:statusBarColor">@color/yt_bg_primary</item>
+        <item name="android:navigationBarColor">@color/yt_bg_primary</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.VOTube.BottomSheet</item>
+    </style>
+
+    <style name="ThemeOverlay.VOTube.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.VOTube.BottomSheet</item>
+    </style>
+
+    <style name="Widget.VOTube.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/yt_surface</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.VOTube.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.VOTube.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

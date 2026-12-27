@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VOTube</string>
+    <string name="share_intent_label">Открыть с переводом (VOTube)</string>
+    <string name="share_chooser_title">Поделиться ссылкой</string>
+    <string name="splash_subtitle">YouTube + Voice Over Translation</string>
+    <string name="error_network_title">Нет подключения к сети</string>
+    <string name="error_network_subtitle">Проверьте интернет и попробуйте снова</string>
+    <string name="error_no_browser">Не найдено приложение для открытия ссылки</string>
+    <string name="btn_retry">Повторить</string>
+    <string name="pill_content_desc">Настройки перевода VOTube</string>
+    <string name="btn_update_vot_engine">Проверить обновление движка VOT</string>
+    <string name="btn_check_app_update">Проверить обновление приложения</string>
+    <string name="btn_reset_vot_engine">Сбросить движок VOT на встроенный</string>
+    <string name="license_footer">Open Source (MIT) · Движок VOT by ilyhalight</string>
+</resources>

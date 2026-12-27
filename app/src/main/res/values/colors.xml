@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="yt_bg_primary">#0F0F0F</color>
+    <color name="yt_surface">#1C1C1E</color>
+    <color name="yt_surface_elevated">#27272A</color>
+    <color name="yt_surface_stroke">#3A3A3E</color>
+    <color name="yt_accent">#FF3B30</color>
+    <color name="yt_accent_soft">#33FF3B30</color>
+    <color name="yt_text_primary">#F5F5F7</color>
+    <color name="yt_text_secondary">#A1A1AA</color>
+    <color name="vot_active_green">#22C55E</color>
+    <color name="vot_idle_amber">#F59E0B</color>
+</resources>
