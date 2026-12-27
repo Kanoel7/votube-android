@@ -103,6 +103,7 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
         setupProxySelector(host, storage)
         setupPositionSelector(host, storage)
         setupSwitchesAndSliders(host, storage)
+        setupSponsorBlockAndAdSkip(host, storage)
         setupUpdateControls(host)
     }
 
@@ -254,6 +255,47 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
         binding.switchPip.isChecked = storage.pipEnabled
         binding.switchPip.setOnCheckedChangeListener { _, isChecked ->
             storage.pipEnabled = isChecked
+        }
+    }
+
+    private fun setupSponsorBlockAndAdSkip(host: VotSettingsHost, storage: VotStorage) {
+        val sbEnabled = storage.getBooleanValue(VotStorage.KEY_SB_ENABLED, false)
+        binding.switchSponsorBlock.isChecked = sbEnabled
+        binding.switchAutoSkip.visibility = if (sbEnabled) View.VISIBLE else View.GONE
+        binding.switchAutoSkip.isChecked = storage.getBooleanValue(VotStorage.KEY_SB_AUTO_SKIP, false)
+        binding.switchAutoSkip.setOnCheckedChangeListener { _, checked ->
+            val key = VotStorage.KEY_SB_AUTO_SKIP
+            val (oldRaw, newRaw) = storage.setTypedValue(key, checked)
+            host.onVotSettingUpdated(key, oldRaw, newRaw)
+        }
+        binding.chipGroupSponsorCategories.visibility = if (sbEnabled) View.VISIBLE else View.GONE
+
+        binding.switchSponsorBlock.setOnCheckedChangeListener { _, isChecked ->
+            binding.switchAutoSkip.visibility = if (isChecked) View.VISIBLE else View.GONE
+            binding.chipGroupSponsorCategories.visibility = if (isChecked) View.VISIBLE else View.GONE
+            val (oldRaw, newRaw) = storage.setTypedValue(VotStorage.KEY_SB_ENABLED, isChecked)
+            host.onVotSettingUpdated(VotStorage.KEY_SB_ENABLED, oldRaw, newRaw)
+        }
+
+        val categoryBindings = listOf(
+            binding.chipSbSponsor to VotStorage.KEY_SB_CAT_SPONSOR,
+            binding.chipSbSelfPromo to VotStorage.KEY_SB_CAT_SELFPROMO,
+            binding.chipSbInteraction to VotStorage.KEY_SB_CAT_INTERACTION,
+            binding.chipSbIntro to VotStorage.KEY_SB_CAT_INTRO,
+            binding.chipSbOutro to VotStorage.KEY_SB_CAT_OUTRO
+        )
+        categoryBindings.forEach { (chip, key) ->
+            chip.isChecked = storage.getBooleanValue(key, true)
+            chip.setOnCheckedChangeListener { _, isChecked ->
+                val (oldRaw, newRaw) = storage.setTypedValue(key, isChecked)
+                host.onVotSettingUpdated(key, oldRaw, newRaw)
+            }
+        }
+
+        binding.switchHighlightSkip.isChecked = storage.getBooleanValue(VotStorage.KEY_HIGHLIGHT_SKIP, false)
+        binding.switchHighlightSkip.setOnCheckedChangeListener { _, isChecked ->
+            val (oldRaw, newRaw) = storage.setTypedValue(VotStorage.KEY_HIGHLIGHT_SKIP, isChecked)
+            host.onVotSettingUpdated(VotStorage.KEY_HIGHLIGHT_SKIP, oldRaw, newRaw)
         }
     }
 

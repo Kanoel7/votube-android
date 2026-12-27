@@ -1,27 +1,37 @@
 # VOTube
 
-Minimal dark-themed Android WebView wrapper for mobile YouTube (`m.youtube.com`) with built-in real-time voice-over translation powered by the open-source **[VOT — Voice Over Translation](https://github.com/ilyhalight/voice-over-translation)** engine (MIT License).
+Independent YouTube web wrapper for Android and iPadOS with the [VOT voice-over engine](https://github.com/ilyhalight/voice-over-translation). Russian is the default target language. This personal project is unaffiliated with YouTube, Google, Yandex, SponsorBlock or Apple.
 
-> **Disclaimer:** VOTube is an independent open-source project for personal use and is not affiliated with Google, YouTube, or Yandex. It does not block ads or download YouTube video files.
+## Install and update
 
-## Download
+- **Android 8 or later** — open the APK from [Releases](https://github.com/Kanoel7/votube-android/releases/latest). Version 1.1.0 and newer use the same release certificate. VOTube checks for releases at launch, at most once every six hours. You can also check in the VOT sheet. Android asks before installing an update.
+- **iPadOS 17 or later** — the unsigned IPA requires signing on your device. Install [SideStore](https://docs.sidestore.io/) or [AltStore Classic](https://faq.altstore.io/), then add the URL below in Sources and select VOTube. Updates appear in the store when a new release is published, and VOTube shows a notice at launch. With a free Apple ID the signing period is seven days. Refresh the signature before it expires. Refreshing a signature and installing a new version are separate operations.
 
-Grab the latest signed APK from **[GitHub Releases](https://github.com/Kanoel7/votube-android/releases/latest)** (Android 8.0+ / API 26+).
+```text
+https://github.com/Kanoel7/votube-android/releases/latest/download/source.json
+```
 
-## Features
+## Controls
 
-- **Full-screen dark YouTube experience (`#0F0F0F`)** without browser chrome, with clean Google Sign-In support and native landscape fullscreen playback.
-- **Built-in VOT engine** via a native Android userscript bridge (`GM_xmlhttpRequest` over OkHttp with cookie forwarding & `@connect` allowlist, `GM_getValue`/`GM_setValue`, `GM_addStyle`, `DOCUMENT_START_SCRIPT`):
-  - Real-time voice-over translation (Russian default + 12+ languages).
-  - Smart original audio ducking + independent sliders for translation voice and original video volume.
-  - Cross-origin `www.youtube.com` audio-extraction bridge + session cookies for better coverage of newly uploaded / uncached videos.
-  - Optional translation proxy mode for restricted networks.
-- **Mobile portrait-friendly VOT menus**: VOT's `⋮` settings menu and `⚙` dialog expand into full-width scrollable sheets in portrait orientation instead of being clipped by the compact 16:9 mobile player.
-- **Background audio playback**: keep listening to translated videos with the screen turned off, complete with lockscreen / notification Play-Pause media controls (toggleable in settings).
-- **Picture-in-Picture (PiP)** & **Share from official YouTube** (`Share → VOTube` and direct `youtu.be` / `youtube.com` links with timestamp support).
-- **In-app auto-updater**: checks GitHub Releases automatically and downloads/installs updates right inside the app, plus a one-tap VOT userscript updater.
+- Open a video and use the VOT overlay to translate. Choose the source language manually if detection is wrong. The floating VOT button opens native settings. On iPad reload the page to apply new translation defaults.
+- SponsorBlock is off by default. Enable it for timeline markers, choose categories and optionally turn on automatic skipping. Tap **Отменить** to replay a skipped section. Coverage depends on community contributions and the player's web layout. Native full-screen controls may not display markers.
+- An optional outline makes the YouTube Skip button easier to find. You must still press it yourself. VOTube does not block YouTube ads or force a seek through them.
+- With background audio on, the Android Home button keeps a playing video's sound running. Turn it off to use Picture in Picture instead, where YouTube may pause the video in a small window.
+- Picture in Picture, background audio and sign-in depend on the OS, WebView and service policies. Some videos and accounts may not work. Android also accepts YouTube links via Share and supports updating the VOT script from its upstream release.
 
-## Build from source
+## Privacy and terms
+
+YouTube receives normal web requests. VOT can send the video URL, metadata and, for client-assisted translation, audio to the translation provider (Yandex) or a configured proxy. Only use it with content you are authorized to process. On Android the native bridge can attach YouTube cookies to YouTube player requests. On iPad the native transport uses an ephemeral session without WebKit cookies. GitHub hosts updates. No account credentials or Apple signing keys are required in this repository.
+
+When enabled, SponsorBlock sends a four-character SHA-256 prefix of the video ID and selected categories to sponsor.ajay.app. Matching happens locally. The server still sees your IP. Uses [SponsorBlock community data](https://sponsor.ajay.app/) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data license is separate from the source code license. See [database terms](https://sponsor.ajay.app/database).
+
+Review [YouTube's terms](https://www.youtube.com/static?template=terms) and the terms of each service before use. Source licenses do not grant rights to third-party services or media. No guarantee of platform approval or legal compliance in any particular jurisdiction is made.
+
+## iPad build
+
+On macOS install Xcode and XcodeGen, then run `cd ios && xcodegen generate`. The [workflow](.github/workflows/ipad.yml) builds the device IPA, generates the matching source manifest and runs a WebKit smoke test on a local HTML fixture in an iPad simulator. For releases, keep the version in sync with Android, download the VOTube-iPad artifact from the successful run and publish both its IPA and source.json alongside the signed Android APK under the matching vX.Y.Z tag. Keep all three files in each latest release.
+
+## Android build
 
 Requires JDK 17 and Android SDK (compileSdk 35).
 

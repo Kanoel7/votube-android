@@ -43,6 +43,18 @@ class VotStorage(private val prefs: SharedPreferences) {
             putDefaultIfMissing(editor, KEY_TRANSLATE_PROXY_ENABLED, 0)
             editor.putBoolean(KEY_MIGRATED_V11, true)
         }
+        // Upgrade migration for v1.2+: SponsorBlock & optional Skip button highlight defaults
+        if (!prefs.getBoolean(KEY_MIGRATED_V12, false)) {
+            putDefaultIfMissing(editor, KEY_SB_ENABLED, false)
+            putDefaultIfMissing(editor, KEY_SB_CAT_SPONSOR, true)
+            putDefaultIfMissing(editor, KEY_SB_CAT_SELFPROMO, true)
+            putDefaultIfMissing(editor, KEY_SB_CAT_INTERACTION, true)
+            putDefaultIfMissing(editor, KEY_SB_CAT_INTRO, true)
+            putDefaultIfMissing(editor, KEY_SB_CAT_OUTRO, true)
+            putDefaultIfMissing(editor, KEY_SB_AUTO_SKIP, false)
+            putDefaultIfMissing(editor, KEY_HIGHLIGHT_SKIP, false)
+            editor.putBoolean(KEY_MIGRATED_V12, true)
+        }
         editor.apply()
     }
 
@@ -125,6 +137,7 @@ class VotStorage(private val prefs: SharedPreferences) {
         private const val GM_PREFIX = "gm:"
         private const val KEY_INITIALIZED = "app:initialized_v1"
         private const val KEY_MIGRATED_V11 = "app:migrated_v11"
+        private const val KEY_MIGRATED_V12 = "app:migrated_v12"
         private const val APP_KEY_BG_AUDIO_ENABLED = "app:bg_audio_enabled"
         private const val APP_KEY_PIP_ENABLED = "app:pip_enabled"
         private const val APP_KEY_KEEP_AWAKE = "app:keep_awake"
@@ -141,6 +154,14 @@ class VotStorage(private val prefs: SharedPreferences) {
         const val KEY_BUTTON_POS = "buttonPos"
         const val KEY_USE_AUDIO_DOWNLOAD = "useAudioDownload"
         const val KEY_TRANSLATE_PROXY_ENABLED = "translateProxyEnabled"
+        const val KEY_SB_ENABLED = "votube_sb_enabled"
+        const val KEY_SB_CAT_SPONSOR = "votube_sb_cat_sponsor"
+        const val KEY_SB_CAT_SELFPROMO = "votube_sb_cat_selfpromo"
+        const val KEY_SB_CAT_INTERACTION = "votube_sb_cat_interaction"
+        const val KEY_SB_CAT_INTRO = "votube_sb_cat_intro"
+        const val KEY_SB_CAT_OUTRO = "votube_sb_cat_outro"
+        const val KEY_SB_AUTO_SKIP = "votube_sb_auto_skip"
+        const val KEY_HIGHLIGHT_SKIP = "votube_highlight_skip"
 
         fun wrapValue(value: Any?): String {
             val obj = JSONObject()

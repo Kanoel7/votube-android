@@ -327,6 +327,118 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
+        <!-- Section: SponsorBlock and Skip button highlight -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="SPONSORBLOCK И РЕКЛАМА"
+            android:textColor="@color/yt_text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_surface"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchSponsorBlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Метки SponsorBlock"
+                android:textColor="@color/yt_text_primary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autoLink="web"
+                android:text="Разметка сообщества SponsorBlock · CC BY-NC-SA 4.0\nhttps://sponsor.ajay.app/database\nПри включении сервис получит первые 4 символа хеша ID ролика."
+                android:textColor="@color/yt_text_secondary"
+                android:textSize="12sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchAutoSkip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Пропускать отмеченные фрагменты"
+                android:textColor="@color/yt_text_primary"
+                android:textSize="14sp" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupSponsorCategories"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="8dp"
+                app:chipSpacingHorizontal="6dp"
+                app:chipSpacingVertical="4dp">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSbSponsor"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Спонсор"
+                    android:textColor="@color/yt_text_primary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSbSelfPromo"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Самопромо"
+                    android:textColor="@color/yt_text_primary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSbInteraction"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Подписка / лайк"
+                    android:textColor="@color/yt_text_primary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSbIntro"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Интро"
+                    android:textColor="@color/yt_text_primary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSbOutro"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Аутро"
+                    android:textColor="@color/yt_text_primary"
+                    android:textSize="12sp" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchHighlightSkip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Подсветить кнопку «Пропустить» в рекламе YouTube"
+                android:textColor="@color/yt_text_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
         <!-- Section: App Settings & Updates -->
         <TextView
             android:layout_width="wrap_content"
@@ -358,7 +470,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Картинка в картинке (PiP) при сворачивании"
+                android:text="Картинка в картинке (PiP), если фоновый звук выключен"
                 android:textColor="@color/yt_text_primary"
                 android:textSize="14sp" />
 

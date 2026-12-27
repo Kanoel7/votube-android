@@ -70,7 +70,7 @@ class VotHttpClient(
         val parsedUrl = req.url.toHttpUrlOrNull()
             ?: return VotHttpResult(id = req.id, outcome = "error", error = "Invalid URL: ${req.url}")
 
-        if (parsedUrl.scheme != "https" && parsedUrl.scheme != "http") {
+        if (parsedUrl.scheme != "https" || parsedUrl.port != 443) {
             return VotHttpResult(id = req.id, outcome = "error", error = "Unsupported scheme: ${parsedUrl.scheme}")
         }
 
@@ -85,7 +85,17 @@ class VotHttpClient(
         val followRedirects = req.redirect != "manual"
         val callClient = baseClient.newBuilder()
             .followRedirects(followRedirects)
-            .followSslRedirects(followRedirects)
+            .followSslRedirects(false)
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                if (!request.url.isHttps || request.url.port != 443 || !isHostAllowed(request.url.host)) {
+                    throw IOException("Untrusted redirect")
+                }
+                val safe = if (request.url.host != parsedUrl.host) {
+                    request.newBuilder().removeHeader("Cookie").removeHeader("Authorization").build()
+                } else request
+                chain.proceed(safe)
+            }
             .apply {
                 if (req.timeoutMs > 0) {
                     callTimeout(req.timeoutMs, TimeUnit.MILLISECONDS)
@@ -97,19 +107,18 @@ class VotHttpClient(
 
         val headersBuilder = Headers.Builder()
         var explicitContentType: String? = null
-        var hasExplicitCookie = false
+        val useCookies = !req.anonymous && parsedUrl.host in setOf("www.youtube.com", "m.youtube.com") &&
+            (parsedUrl.encodedPath == "/tv" || parsedUrl.encodedPath.startsWith("/youtubei/"))
         req.headers.forEach { (k, v) ->
             if (k.equals("Content-Type", ignoreCase = true)) {
                 explicitContentType = v
             }
-            if (k.equals("Cookie", ignoreCase = true)) {
-                hasExplicitCookie = true
-            }
+            if (k.lowercase() in setOf("cookie", "host", "content-length", "transfer-encoding")) return@forEach
             runCatching { headersBuilder.addUnsafeNonAscii(k, v) }
                 .onFailure { runCatching { headersBuilder.add(k, v) } }
         }
 
-        if (!req.anonymous && !hasExplicitCookie) {
+        if (useCookies) {
             val cookie = runCatching { cookieProvider.getCookie(req.url) }.getOrNull()
             if (!cookie.isNullOrBlank()) {
                 runCatching { headersBuilder.addUnsafeNonAscii("Cookie", cookie) }
@@ -131,7 +140,7 @@ class VotHttpClient(
         return try {
             call.execute().use { response ->
                 val finalUrlStr = response.request.url.toString()
-                if (!req.anonymous) {
+                if (useCookies && response.request.url.host == parsedUrl.host) {
                     response.headers.values("Set-Cookie").forEach { setCookie ->
                         runCatching { cookieProvider.setCookie(finalUrlStr, setCookie) }
                     }
@@ -206,7 +215,7 @@ class VotHttpClient(
         for (i in 0 until headers.size) {
             val name = headers.name(i)
             val value = headers.value(i)
-            if (value.isNotEmpty()) {
+            if (value.isNotEmpty() && !name.equals("Set-Cookie", ignoreCase = true)) {
                 sb.append(name).append(": ").append(value).append("\r\n")
             }
         }
@@ -239,7 +248,8 @@ class VotHttpClient(
             "fonts.googleapis.com",
             "fonts.gstatic.com",
             "fonts.google.com",
-            "nirel.cc"
+            "nirel.cc",
+            "sponsor.ajay.app"
         )
 
         fun isHostAllowed(host: String): Boolean {

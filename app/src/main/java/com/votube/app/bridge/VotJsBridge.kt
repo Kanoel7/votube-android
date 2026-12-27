@@ -37,70 +37,80 @@ class VotJsBridge(
     private val xhrCounter = AtomicInteger(0)
 
     @JavascriptInterface
-    fun getScriptVersion(): String = scriptManager.getVersion()
+    fun getScriptVersion(token: String): String = if (token == scriptManager.bridgeToken) scriptManager.getVersion() else ""
 
     @JavascriptInterface
-    fun isBackgroundAudioEnabled(): Boolean = storage.backgroundAudioEnabled
-
-    @JavascriptInterface
-    fun reportBridgeReady(url: String) {
+    fun reportBridgeReady(token: String, url: String) {
+        if (token != scriptManager.bridgeToken) return
         mainHandler.post { listener.onBridgeReady(url) }
     }
 
     @JavascriptInterface
-    fun onPlaybackStateChanged(isPlaying: Boolean, title: String) {
+    fun onPlaybackStateChanged(token: String, isPlaying: Boolean, title: String) {
+        if (token != scriptManager.bridgeToken) return
         mainHandler.post { listener.onPlaybackStateChanged(isPlaying, title) }
     }
 
     @JavascriptInterface
-    fun notify(title: String, text: String) {
+    fun notify(token: String, title: String, text: String) {
+        if (token != scriptManager.bridgeToken) return
         mainHandler.post { listener.onVotNotification(title, text) }
     }
 
     @JavascriptInterface
-    fun storageGet(key: String): String {
+    fun storageGet(token: String, key: String): String {
+        if (token != scriptManager.bridgeToken) return ""
         return storage.getRaw(key) ?: ""
     }
 
     @JavascriptInterface
-    fun storageSet(key: String, rawJson: String) {
+    fun storageSet(token: String, key: String, rawJson: String) {
+        if (token != scriptManager.bridgeToken) return
         storage.setRaw(key, rawJson)
     }
 
     @JavascriptInterface
-    fun storageDelete(key: String) {
+    fun storageDelete(token: String, key: String) {
+        if (token != scriptManager.bridgeToken) return
         storage.delete(key)
     }
 
     @JavascriptInterface
-    fun storageList(): String {
+    fun storageList(token: String): String {
+        if (token != scriptManager.bridgeToken) return ""
         return storage.listKeysJson()
     }
 
     @JavascriptInterface
-    fun readResponseChunk(responseId: String, offset: Int, maxLength: Int): String {
+    fun readResponseChunk(token: String, responseId: String, offset: Int, maxLength: Int): String {
+        if (token != scriptManager.bridgeToken) return ""
         return responseStore.readChunkBase64(responseId, offset, maxLength)
     }
 
     @JavascriptInterface
-    fun releaseResponse(responseId: String) {
+    fun releaseResponse(token: String, responseId: String) {
+        if (token != scriptManager.bridgeToken) return
         responseStore.release(responseId)
     }
 
     @JavascriptInterface
-    fun xhrAbort(requestId: String) {
+    fun xhrAbort(token: String, requestId: String) {
+        if (token != scriptManager.bridgeToken) return
         httpClient.abort(requestId)
     }
 
     @JavascriptInterface
-    fun xhrRequest(requestJson: String) {
+    fun xhrRequest(token: String, requestJson: String) {
+        if (token != scriptManager.bridgeToken) return
         val parsed = runCatching { parseRequest(requestJson) }.getOrElse { err ->
             Log.e(TAG, "Failed to parse XHR request", err)
             return
         }
 
         ioScope.launch {
-            val result = httpClient.execute(parsed)
+            val result = runCatching { httpClient.execute(parsed) }.getOrElse {
+                VotHttpResult(parsed.id, "error", error = "Invalid request")
+            }
             val count = xhrCounter.incrementAndGet()
             val host = runCatching { java.net.URI(parsed.url).host ?: "" }.getOrDefault("")
             Log.d(TAG, "GM_XHR #$count ${parsed.method} $host -> ${result.outcome} (${result.status}, ${result.bodyLength}B)")

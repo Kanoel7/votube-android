@@ -26,7 +26,15 @@ val hasReleaseKeystore = !releaseStorePath.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank() &&
     file(releaseStorePath).exists()
 
+val bundledNotices by tasks.registering(Copy::class) {
+    from(rootProject.file("THIRD_PARTY_VOT_LICENSE.txt"))
+    into(layout.buildDirectory.dir("generated/notices"))
+}
+
+tasks.named("preBuild").configure { dependsOn(bundledNotices) }
+
 android {
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/notices"))
     namespace = "com.votube.app"
     compileSdk = 35
 
@@ -34,8 +42,8 @@ android {
         applicationId = "com.votube.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

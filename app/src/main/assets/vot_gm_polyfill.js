@@ -1,6 +1,9 @@
 (function () {
   "use strict";
 
+  if (window !== window.top || !["https://www.youtube.com", "https://m.youtube.com",
+      "https://youtube.com", "https://music.youtube.com"].includes(location.origin)) return;
+  const token = "__VOTUBE_BRIDGE_TOKEN__";
   if (globalThis.__votubeGmBridgeReady) {
     return;
   }
@@ -13,6 +16,7 @@
 
   var CHUNK_SIZE = 512 * 1024;
   var pendingXhr = new Map();
+  var pageId = crypto.randomUUID();
   var nextReqId = 1;
   var valueListeners = new Map();
   var nextListenerId = 1;
@@ -101,7 +105,7 @@
   function readNativeResponseBytes(responseId, totalBytes) {
     if (!responseId || !totalBytes || totalBytes <= 0) {
       if (responseId) {
-        try { nativeBridge.releaseResponse(responseId); } catch (_e) {}
+        try { nativeBridge.releaseResponse(token, responseId); } catch (_e) {}
       }
       return new Uint8Array(0);
     }
@@ -109,7 +113,7 @@
       var out = new Uint8Array(totalBytes);
       var offset = 0;
       while (offset < totalBytes) {
-        var b64 = nativeBridge.readResponseChunk(responseId, offset, CHUNK_SIZE);
+        var b64 = nativeBridge.readResponseChunk(token, responseId, offset, CHUNK_SIZE);
         if (!b64) break;
         var chunk = base64ToUint8(b64);
         if (chunk.length === 0) break;
@@ -118,7 +122,7 @@
       }
       return offset === totalBytes ? out : out.subarray(0, offset);
     } finally {
-      try { nativeBridge.releaseResponse(responseId); } catch (_e) {}
+      try { nativeBridge.releaseResponse(token, responseId); } catch (_e) {}
     }
   }
 
@@ -162,7 +166,7 @@
   }
 
   function gmXmlHttpRequestImpl(details, resolvePromise, rejectPromise) {
-    var reqId = "req_" + (nextReqId++);
+    var reqId = pageId + "_" + (nextReqId++);
     var aborted = false;
 
     var entry = {
@@ -179,7 +183,7 @@
         aborted = true;
         entry.aborted = true;
         try {
-          nativeBridge.xhrAbort(reqId);
+          nativeBridge.xhrAbort(token, reqId);
         } catch (_e) {}
       }
     };
@@ -201,7 +205,7 @@
           redirect: details.redirect || "follow",
           anonymous: Boolean(details.anonymous)
         };
-        nativeBridge.xhrRequest(JSON.stringify(payload));
+        nativeBridge.xhrRequest(token, JSON.stringify(payload));
       })
       .catch(function (err) {
         if (!pendingXhr.has(reqId)) return;
@@ -221,7 +225,7 @@
     var entry = pendingXhr.get(meta.id);
     if (!entry) {
       if (meta.responseId) {
-        try { nativeBridge.releaseResponse(meta.responseId); } catch (_e) {}
+        try { nativeBridge.releaseResponse(token, meta.responseId); } catch (_e) {}
       }
       return;
     }
@@ -230,7 +234,7 @@
 
     if (meta.outcome === "abort" || entry.aborted) {
       if (meta.responseId) {
-        try { nativeBridge.releaseResponse(meta.responseId); } catch (_e) {}
+        try { nativeBridge.releaseResponse(token, meta.responseId); } catch (_e) {}
       }
       if (typeof details.onabort === "function") {
         try { details.onabort({}); } catch (_e) {}
@@ -241,7 +245,7 @@
 
     if (meta.outcome === "timeout") {
       if (meta.responseId) {
-        try { nativeBridge.releaseResponse(meta.responseId); } catch (_e) {}
+        try { nativeBridge.releaseResponse(token, meta.responseId); } catch (_e) {}
       }
       if (typeof details.ontimeout === "function") {
         try { details.ontimeout({ error: "Timeout" }); } catch (_e) {}
@@ -252,7 +256,7 @@
 
     if (meta.outcome === "error") {
       if (meta.responseId) {
-        try { nativeBridge.releaseResponse(meta.responseId); } catch (_e) {}
+        try { nativeBridge.releaseResponse(token, meta.responseId); } catch (_e) {}
       }
       var errPayload = {
         error: meta.error || "Network error",
@@ -331,7 +335,7 @@
 
   function GM_getValue(name, defaultValue) {
     try {
-      var raw = nativeBridge.storageGet(String(name));
+      var raw = nativeBridge.storageGet(token, String(name));
       return parseStoredValue(raw, defaultValue);
     } catch (_e) {
       return defaultValue;
@@ -342,7 +346,7 @@
     var key = String(name);
     var oldVal = GM_getValue(key, undefined);
     try {
-      nativeBridge.storageSet(key, serializeStoredValue(value));
+      nativeBridge.storageSet(token, key, serializeStoredValue(value));
     } catch (err) {
       console.error("[VOTube] storageSet error:", err);
     }
@@ -353,14 +357,14 @@
     var key = String(name);
     var oldVal = GM_getValue(key, undefined);
     try {
-      nativeBridge.storageDelete(key);
+      nativeBridge.storageDelete(token, key);
     } catch (_e) {}
     notifyValueListeners(key, oldVal, undefined, false);
   }
 
   function GM_listValues() {
     try {
-      var raw = nativeBridge.storageList();
+      var raw = nativeBridge.storageList(token);
       var arr = JSON.parse(raw);
       return Array.isArray(arr) ? arr : [];
     } catch (_e) {
@@ -410,7 +414,7 @@
       if (title) notifTitle = String(title);
     }
     try {
-      nativeBridge.notify(notifTitle, text);
+      nativeBridge.notify(token, notifTitle, text);
     } catch (_e) {}
     return {
       remove: function () {}
@@ -434,7 +438,7 @@
 
   var scriptVersion = "1.12.10";
   try {
-    var v = nativeBridge.getScriptVersion();
+    var v = nativeBridge.getScriptVersion(token);
     if (v) scriptVersion = String(v);
   } catch (_e) {}
 
@@ -746,46 +750,6 @@
   // 3. Background audio playback keep-alive & lockscreen media controls
   // =========================================================================
   (function installBackgroundPlaybackSupport() {
-    function isBgEnabled() {
-      try { return Boolean(nativeBridge.isBackgroundAudioEnabled()); } catch (_e) { return true; }
-    }
-
-    try {
-      var origHiddenDesc = Object.getOwnPropertyDescriptor(Document.prototype, "hidden");
-      var origVisDesc = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        get: function () {
-          if (isBgEnabled()) return false;
-          return origHiddenDesc && origHiddenDesc.get ? origHiddenDesc.get.call(document) : false;
-        }
-      });
-      Object.defineProperty(document, "visibilityState", {
-        configurable: true,
-        get: function () {
-          if (isBgEnabled()) return "visible";
-          return origVisDesc && origVisDesc.get ? origVisDesc.get.call(document) : "visible";
-        }
-      });
-      Object.defineProperty(document, "webkitHidden", {
-        configurable: true,
-        get: function () { return document.hidden; }
-      });
-      Object.defineProperty(document, "webkitVisibilityState", {
-        configurable: true,
-        get: function () { return document.visibilityState; }
-      });
-    } catch (_e) {}
-
-    var stopVisibilityEvent = function (ev) {
-      if (isBgEnabled()) {
-        ev.stopImmediatePropagation();
-      }
-    };
-    document.addEventListener("visibilitychange", stopVisibilityEvent, true);
-    document.addEventListener("webkitvisibilitychange", stopVisibilityEvent, true);
-    window.addEventListener("visibilitychange", stopVisibilityEvent, true);
-
     var lastReportedPlaying = null;
     var lastReportedTitle = "";
 
@@ -806,7 +770,7 @@
         lastReportedPlaying = playing;
         lastReportedTitle = title;
         try {
-          nativeBridge.onPlaybackStateChanged(playing, title);
+          nativeBridge.onPlaybackStateChanged(token, playing, title);
         } catch (_e) {}
       }
     }
@@ -833,6 +797,6 @@
   })();
 
   try {
-    nativeBridge.reportBridgeReady(globalThis.location.href || "");
+    nativeBridge.reportBridgeReady(token, globalThis.location.href || "");
   } catch (_e) {}
 })();

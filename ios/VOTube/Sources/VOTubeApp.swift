@@ -98,6 +98,9 @@ private struct SettingsView: View {
                     Toggle("Разрешить фоновый звук", isOn: browser.setting("votube_background", true))
                 } footer: { Text("Воспроизведение в фоне и в отдельном окне зависит от YouTube и iPadOS.") }
                 Section {
+                    if let update = browser.update {
+                        Label("Доступна версия \(update)", systemImage: "arrow.down.circle.fill").foregroundStyle(.tint)
+                    }
                     Button(copied ? "Ссылка скопирована" : "Скопировать источник SideStore / AltStore") {
                         UIPasteboard.general.string = Browser.source
                         copied = true

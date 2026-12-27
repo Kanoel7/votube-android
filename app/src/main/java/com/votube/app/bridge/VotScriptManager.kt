@@ -24,11 +24,18 @@ class VotScriptManager(
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 ) {
+    // WebView exposes Java interfaces to every frame. Only the trusted main-frame
+    // bootstrap receives this per-WebView capability inside its closure.
+    internal val bridgeToken = java.util.UUID.randomUUID().toString()
+
     private val overrideFile: File
         get() = File(context.filesDir, OVERRIDE_FILENAME)
 
     @Volatile
     private var cachedPolyfill: String? = null
+
+    @Volatile
+    private var cachedExtensions: String? = null
 
     @Volatile
     private var cachedVotScript: String? = null
@@ -39,7 +46,15 @@ class VotScriptManager(
     fun loadGmPolyfill(): String {
         cachedPolyfill?.let { return it }
         val loaded = context.assets.open(POLYFILL_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        cachedPolyfill = loaded
+        val bootstrap = loaded.replace("__VOTUBE_BRIDGE_TOKEN__", bridgeToken)
+        cachedPolyfill = bootstrap
+        return bootstrap
+    }
+
+    fun loadExtensionsScript(): String {
+        cachedExtensions?.let { return it }
+        val loaded = context.assets.open(EXTENSIONS_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        cachedExtensions = loaded
         return loaded
     }
 
@@ -123,6 +138,7 @@ class VotScriptManager(
 
     companion object {
         const val POLYFILL_ASSET = "vot_gm_polyfill.js"
+        const val EXTENSIONS_ASSET = "votube_extensions.js"
         const val BUNDLED_VOT_ASSET = "vot-min.user.js"
         const val OVERRIDE_FILENAME = "vot-override.user.js"
         const val OFFICIAL_UPDATE_URL =

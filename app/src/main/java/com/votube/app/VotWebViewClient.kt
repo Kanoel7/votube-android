@@ -133,7 +133,7 @@ class VotWebViewClient(
     fun injectVotEngine(view: WebView, url: String) {
         // Check idempotency guard inside the page first so SPA navigations don't re-send 1 MB
         view.evaluateJavascript(
-            "(function(){ return Boolean(window.__votubeEngineInjected && window.__votubeGmBridgeReady); })()"
+            "(function(){ return Boolean(window.__votubeEngineInjected && window.__votubeGmBridgeReady && window.__votubeExtensionsLoaded); })()"
         ) { result ->
             if (result == "true") return@evaluateJavascript
 
@@ -149,7 +149,7 @@ class VotWebViewClient(
 
             val wrapped = buildString(votScript.length + 256) {
                 append("(function(){\n")
-                append("if (window.__votubeEngineInjected) return 'already';\n")
+                append("if (!window.__votubeGmBridgeReady) return; if (window.__votubeEngineInjected) return 'already';\n")
                 append("window.__votubeEngineInjected = true;\n")
                 append("try {\n")
                 append(votScript)
@@ -167,6 +167,12 @@ class VotWebViewClient(
                 if (status?.contains("ok") == true || status?.contains("already") == true) {
                     callbacks.onVotInjected(url)
                 }
+            }
+
+            // Inject optional SponsorBlock + Skip button highlight extensions cleanly after GM bridge
+            val extensionsScript = runCatching { scriptManager.loadExtensionsScript() }.getOrNull()
+            if (extensionsScript != null) {
+                view.evaluateJavascript(extensionsScript, null)
             }
         }
     }

@@ -209,7 +209,7 @@
     injectExtensionBaseStyles();
 
     var targets = document.querySelectorAll(
-      ".ytp-progress-list, .progress-bar-line, .ytm-progress-bar-line"
+      ".ytp-progress-list, .ytChapteredProgressBarHost, .ytProgressBarLineHost, .progress-bar-line, .ytm-progress-bar-line"
     );
     if (!targets.length) return;
 

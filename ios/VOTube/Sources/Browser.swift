@@ -5,6 +5,7 @@ import WebKit
     static let home = URL(string: "https://www.youtube.com/")!
     static let source = "https://github.com/Kanoel7/votube-android/releases/latest/download/source.json"
     @Published var banner: String?
+    @Published var update: String?
     @Published var values = UserDefaults.standard.dictionary(forKey: "gm") as? [String:String] ?? [:]
     let web: WKWebView
     private let bridge = Bridge()
@@ -16,6 +17,8 @@ import WebKit
         config.allowsInlineMediaPlayback = true
         config.allowsPictureInPictureMediaPlayback = true
         config.defaultWebpagePreferences.preferredContentMode = .desktop
+        // WKWebView omits these tokens, so sites treat it as an unknown browser.
+        config.applicationNameForUserAgent = "Version/17.6 Safari/605.1.15"
         web = WKWebView(frame: .zero, configuration: config)
         super.init()
         web.navigationDelegate = self
@@ -56,6 +59,22 @@ import WebKit
         }
         #endif
         home()
+        Task { await checkUpdate() }
+    }
+
+    /// SideStore / AltStore installs updates. This only tells the user that one exists.
+    private func checkUpdate() async {
+        struct Source: Decodable {
+            struct App: Decodable { struct Version: Decodable { let version: String }; let versions: [Version] }
+            let apps: [App]
+        }
+        guard let url = URL(string: Self.source),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let latest = try? JSONDecoder().decode(Source.self, from: data).apps.first?.versions.first?.version,
+              let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+              latest.compare(current, options: .numeric) == .orderedDescending else { return }
+        update = latest
+        announce("Доступна VOTube \(latest). Обновите её в SideStore или AltStore.")
     }
 
     private static func wrap(_ source: String) -> String {

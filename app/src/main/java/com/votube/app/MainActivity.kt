@@ -144,10 +144,11 @@ class MainActivity : AppCompatActivity(), VotBridgeListener, VotSettingsHost {
         setupBackHandling()
         requestNotificationPermissionIfNeeded()
 
-        // Preload bundled VOT script on IO thread so first page injection is instantaneous
+        // Preload bundled VOT and extension scripts on IO thread so first page injection is instantaneous
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
                 scriptManager.loadGmPolyfill()
+                scriptManager.loadExtensionsScript()
                 scriptManager.loadVotScript()
             }
         }
@@ -498,6 +499,9 @@ class MainActivity : AppCompatActivity(), VotBridgeListener, VotSettingsHost {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        // YouTube's player pauses itself below its minimum size, which a phone PiP window is.
+        // Leave playing videos to background audio when the user has it enabled.
+        if (storage.backgroundAudioEnabled && isVideoPlaying) return
         // Only enter PiP when user leaves to Home while screen is still on;
         // when locking the phone, keep pure background audio running instead.
         if (storage.pipEnabled &&
