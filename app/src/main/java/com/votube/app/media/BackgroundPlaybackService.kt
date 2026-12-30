@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.support.v4.media.MediaMetadataCompat
+import android.util.Log
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
@@ -35,37 +36,55 @@ class BackgroundPlaybackService : Service() {
         super.onCreate()
         createNotificationChannel()
         setupMediaSession()
-        acquireWakeLock()
+        instance = this
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            // Notification buttons reach a service that is already in the foreground.
             ACTION_STOP -> {
                 mediaCommandCallback?.invoke(CMD_PAUSE)
-                stopSelf()
-                return START_NOT_STICKY
+                shutDown()
             }
             ACTION_TOGGLE -> {
                 mediaCommandCallback?.invoke(CMD_TOGGLE)
-                currentlyPlaying = !currentlyPlaying
-                updateSessionAndNotification()
-                return START_STICKY
+                update(currentTitle, !currentlyPlaying)
             }
-            ACTION_UPDATE, null -> {
-                intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() }?.let {
-                    currentTitle = it
-                }
-                if (intent != null && intent.hasExtra(EXTRA_IS_PLAYING)) {
-                    currentlyPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, true)
-                }
-                startForegroundWithNotification()
-                return START_STICKY
+            ACTION_UPDATE -> {
+                startPending = false
+                intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() }?.let { currentTitle = it }
+                currentlyPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, true)
+                // startForegroundService() obliges us to call startForeground() even if the video was
+                // paused or closed in the meantime. Skipping it makes Android kill the app.
+                val inForeground = startForegroundWithNotification()
+                syncWakeLock()
+                if (stopRequested || !inForeground) shutDown()
             }
+            else -> shutDown()
         }
-        return START_STICKY
+        // Without the page there is nothing to play, so the system must not revive the service alone.
+        return START_NOT_STICKY
+    }
+
+    private fun update(title: String, playing: Boolean) {
+        if (title.isNotBlank()) currentTitle = title
+        currentlyPlaying = playing
+        syncWakeLock()
+        updateSessionAndNotification()
+    }
+
+    private fun shutDown() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        shutDown()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         releaseWakeLock()
         mediaSession?.apply {
             isActive = false
@@ -81,46 +100,41 @@ class BackgroundPlaybackService : Service() {
         mediaSession = MediaSessionCompat(this, "VOTubePlaybackSession").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() {
-                    currentlyPlaying = true
                     mediaCommandCallback?.invoke(CMD_PLAY)
-                    updateSessionAndNotification()
+                    update(currentTitle, true)
                 }
 
                 override fun onPause() {
-                    currentlyPlaying = false
                     mediaCommandCallback?.invoke(CMD_PAUSE)
-                    updateSessionAndNotification()
+                    update(currentTitle, false)
                 }
 
                 override fun onStop() {
-                    currentlyPlaying = false
                     mediaCommandCallback?.invoke(CMD_PAUSE)
-                    stopSelf()
+                    shutDown()
                 }
             })
             isActive = true
         }
     }
 
-    private fun startForegroundWithNotification() {
+    private fun startForegroundWithNotification(): Boolean {
         updateSessionMetadata()
-        val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            )
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            0
         }
+        return runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), type)
+        }.onFailure { Log.w(TAG, "Foreground start refused", it) }.isSuccess
     }
 
     private fun updateSessionAndNotification() {
         updateSessionMetadata()
-        val manager = getSystemService(NotificationManager::class.java)
-        manager?.notify(NOTIFICATION_ID, buildNotification())
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification())
+        }
     }
 
     private fun updateSessionMetadata() {
@@ -143,7 +157,7 @@ class BackgroundPlaybackService : Service() {
         mediaSession?.setMetadata(
             MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
-                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "VOTube · Voice Over Translation")
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "VOTube")
                 .build()
         )
     }
@@ -208,7 +222,12 @@ class BackgroundPlaybackService : Service() {
         }
     }
 
+    private fun syncWakeLock() {
+        if (currentlyPlaying) acquireWakeLock() else releaseWakeLock()
+    }
+
     private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VOTube::BackgroundAudio").apply {
             setReferenceCounted(false)
@@ -238,10 +257,23 @@ class BackgroundPlaybackService : Service() {
         const val CMD_PAUSE = "pause"
         const val CMD_TOGGLE = "toggle"
 
+        private const val TAG = "VOTubePlayback"
+
         @Volatile
         var mediaCommandCallback: ((String) -> Unit)? = null
 
+        // Main thread only.
+        private var instance: BackgroundPlaybackService? = null
+        private var startPending = false
+        private var stopRequested = false
+
         fun startOrUpdate(context: Context, title: String, isPlaying: Boolean) {
+            stopRequested = false
+            val running = instance
+            if (running != null && !startPending) {
+                running.update(title, isPlaying)
+                return
+            }
             val intent = Intent(context, BackgroundPlaybackService::class.java).apply {
                 action = ACTION_UPDATE
                 putExtra(EXTRA_TITLE, title.ifBlank { "VOTube" })
@@ -253,13 +285,19 @@ class BackgroundPlaybackService : Service() {
                 } else {
                     context.startService(intent)
                 }
-            }
+                startPending = true
+            }.onFailure { Log.w(TAG, "Background playback could not start", it) }
         }
 
-        fun stop(context: Context) {
-            runCatching {
-                context.stopService(Intent(context, BackgroundPlaybackService::class.java))
-            }
+        /** Reflects a pause without tearing the service down, so playback can resume from the lock screen. */
+        fun markPaused(title: String) {
+            if (!startPending) instance?.update(title, false)
+        }
+
+        fun stop() {
+            // A service that is still starting stops itself right after startForeground().
+            stopRequested = true
+            if (!startPending) instance?.shutDown()
         }
     }
 }

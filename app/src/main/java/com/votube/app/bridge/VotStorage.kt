@@ -128,6 +128,12 @@ class VotStorage(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(APP_KEY_PIP_ENABLED, true)
         set(value) = prefs.edit().putBoolean(APP_KEY_PIP_ENABLED, value).apply()
 
+    /** Mini player position and size as fractions of the free space and width: x, y, width. */
+    var miniPlayerPlacement: FloatArray?
+        get() = prefs.getString(APP_KEY_MINI_PLAYER, null)?.split(',')?.mapNotNull { it.toFloatOrNull() }
+            ?.takeIf { it.size == 3 && it.all { v -> v.isFinite() && v in 0f..1f } }?.toFloatArray()
+        set(value) = prefs.edit().putString(APP_KEY_MINI_PLAYER, value?.joinToString(",")).apply()
+
     var keepScreenAwakeInVideo: Boolean
         get() = prefs.getBoolean(APP_KEY_KEEP_AWAKE, true)
         set(value) = prefs.edit().putBoolean(APP_KEY_KEEP_AWAKE, value).apply()
@@ -140,6 +146,7 @@ class VotStorage(private val prefs: SharedPreferences) {
         private const val KEY_MIGRATED_V12 = "app:migrated_v12"
         private const val APP_KEY_BG_AUDIO_ENABLED = "app:bg_audio_enabled"
         private const val APP_KEY_PIP_ENABLED = "app:pip_enabled"
+        private const val APP_KEY_MINI_PLAYER = "app:mini_player"
         private const val APP_KEY_KEEP_AWAKE = "app:keep_awake"
 
         const val KEY_RESPONSE_LANGUAGE = "responseLanguage"

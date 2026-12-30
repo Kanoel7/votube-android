@@ -470,7 +470,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Картинка в картинке (PiP), если фоновый звук выключен"
+                android:text="Плавающее окно поверх приложений при сворачивании"
                 android:textColor="@color/yt_text_primary"
                 android:textSize="14sp" />
 

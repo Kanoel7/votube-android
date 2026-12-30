@@ -637,6 +637,12 @@
   //    ShadowRoot so the 3-dots menu isn't squashed into the 230px player box)
   // =========================================================================
   var PORTRAIT_SHADOW_CSS = [
+    "@media (prefers-reduced-motion: no-preference) {",
+    "  @keyframes ytt-menu-in { from { opacity: 0; transform: translateY(28px); } }",
+    "  .vot-overlay:not([aria-hidden='true']) .vot-menu, .vot-dialog {",
+    "    animation: ytt-menu-in 240ms cubic-bezier(.05,.7,.1,1);",
+    "  }",
+    "}",
     "@media (orientation: portrait) {",
     "  .vot-overlay.vot-overlay__segmented-button-menu:not([aria-hidden='true']) {",
     "    position: fixed !important;",

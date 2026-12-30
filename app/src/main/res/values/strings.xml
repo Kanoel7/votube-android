@@ -12,5 +12,9 @@
     <string name="btn_update_vot_engine">Проверить обновление движка VOT</string>
     <string name="btn_check_app_update">Проверить обновление приложения</string>
     <string name="btn_reset_vot_engine">Сбросить движок VOT на встроенный</string>
+    <string name="mini_play">Играть</string>
+    <string name="mini_pause">Пауза</string>
+    <string name="mini_close">Закрыть видео</string>
+    <string name="renderer_restarted">Страница перезапущена после сбоя</string>
     <string name="license_footer">Open Source (MIT) · VOT (ilyhalight) · SponsorBlock API</string>
 </resources>

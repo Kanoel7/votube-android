@@ -17,6 +17,7 @@ import com.votube.app.databinding.BottomSheetSettingsBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 interface VotSettingsHost {
     fun getVotStorage(): VotStorage
@@ -26,6 +27,7 @@ interface VotSettingsHost {
     fun getXhrRequestCount(): Int
     fun onVotSettingUpdated(key: String, oldRaw: String?, newRaw: String)
     fun onBackgroundAudioToggled(enabled: Boolean)
+    fun onPipToggled()
     fun onNavigateHome()
     fun onNavigateBack()
     fun onReloadPage()
@@ -193,7 +195,7 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
 
     private fun setupSwitchesAndSliders(host: VotSettingsHost, storage: VotStorage) {
         val transVol = storage.getIntValue(VotStorage.KEY_DEFAULT_VOLUME, 100).coerceIn(0, 100)
-        binding.sliderTranslationVolume.value = transVol.toFloat()
+        binding.sliderTranslationVolume.value = snapToStep(transVol)
         binding.tvTranslationVolumeValue.text = "$transVol%"
         binding.sliderTranslationVolume.addOnChangeListener { _, value, fromUser ->
             val intVal = value.toInt()
@@ -205,7 +207,7 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
         }
 
         val origVol = storage.getIntValue(VotStorage.KEY_AUTO_VOLUME, 15).coerceIn(0, 100)
-        binding.sliderOriginalVolume.value = origVol.toFloat()
+        binding.sliderOriginalVolume.value = snapToStep(origVol)
         binding.tvOriginalVolumeValue.text = "$origVol%"
         binding.sliderOriginalVolume.addOnChangeListener { _, value, fromUser ->
             val intVal = value.toInt()
@@ -255,6 +257,7 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
         binding.switchPip.isChecked = storage.pipEnabled
         binding.switchPip.setOnCheckedChangeListener { _, isChecked ->
             storage.pipEnabled = isChecked
+            host.onPipToggled()
         }
     }
 
@@ -358,5 +361,13 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "VotSettingsBottomSheet"
+        private const val VOLUME_STEP = 5
+
+        /**
+         * The page stores any percentage, while the slider throws on values between its steps.
+         * The label keeps showing the exact number.
+         */
+        fun snapToStep(percent: Int): Float =
+            (percent.coerceIn(0, 100) / VOLUME_STEP.toFloat()).roundToInt() * VOLUME_STEP.toFloat()
     }
 }

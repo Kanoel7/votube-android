@@ -51,6 +51,11 @@ class VotScriptManager(
         return bootstrap
     }
 
+    fun loadShellScript(role: WebRole): String =
+        context.assets.open(SHELL_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            .replace("__VOTUBE_BRIDGE_TOKEN__", bridgeToken)
+            .replace("__YTT_ROLE__", role.jsName)
+
     fun loadExtensionsScript(): String {
         cachedExtensions?.let { return it }
         val loaded = context.assets.open(EXTENSIONS_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -138,11 +143,12 @@ class VotScriptManager(
 
     companion object {
         const val POLYFILL_ASSET = "vot_gm_polyfill.js"
+        const val SHELL_ASSET = "app_shell.js"
         const val EXTENSIONS_ASSET = "votube_extensions.js"
         const val BUNDLED_VOT_ASSET = "vot-min.user.js"
         const val OVERRIDE_FILENAME = "vot-override.user.js"
         const val OFFICIAL_UPDATE_URL =
-            "https://raw.githubusercontent.com/ilyhalight/voice-over-translation/master/dist/vot-min.user.js"
+            "https://github.com/ilyhalight/voice-over-translation/releases/latest/download/vot-min.user.js"
         private const val MIN_VALID_SCRIPT_BYTES = 50_000L
 
         private val VERSION_REGEX = Regex("""//\s*@version\s+([^\s\r\n]+)""")
@@ -154,7 +160,8 @@ class VotScriptManager(
 
         fun isValidVotScript(scriptContent: String): Boolean {
             if (scriptContent.length < MIN_VALID_SCRIPT_BYTES) return false
-            val header = scriptContent.take(12_000)
+            // The bundled metadata block exceeds 12,000 characters on CRLF checkouts.
+            val header = scriptContent.take(16_384)
             return header.contains("==UserScript==") &&
                 header.contains("==/UserScript==") &&
                 header.contains("@namespace") &&
