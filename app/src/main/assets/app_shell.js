@@ -43,6 +43,24 @@
 
   // The player page has no header or tab bar of its own: the video sits at the very top, as in the app.
   const PLAYER_CSS = `
+    /* YouTube can render a dark ambient layer behind black text on a light page. */
+    html.ytt-light ytm-cinematic-container-renderer.ambient-topbar { display: none !important; }
+    @media (orientation: portrait) {
+      #player-control-overlay .watch-page-progress-bar.ytPlayerProgressBarHostLowerPlayer {
+        left: 0 !important; right: 0 !important; width: 100% !important; bottom: -17px !important;
+      }
+      #player-control-overlay .player-controls-bottom { bottom: 6px !important; }
+      #player-control-overlay .player-controls-bottom-left { left: -8px !important; }
+      #player-control-overlay .player-controls-bottom-right { right: 4px !important; }
+      #player-control-overlay .player-controls-top { right: 4px !important; }
+      #player-control-overlay .ytProgressBarLineProgressBarLine { transform: scaleY(.72); }
+      #player-container-id:has(#player-control-overlay.fadein) {
+        --ytt-toolbar-opacity: 1; --ytt-toolbar-visibility: visible;
+      }
+      @media (max-width: 350px) {
+        #player-control-overlay .player-controls-top > * { width: 40px !important; }
+      }
+    }
     .ghost-header, ytm-header, ytm-mobile-topbar-renderer, .mobile-topbar-header-background, ytm-pivot-bar-renderer { display: none !important; }
     ytm-app { padding-top: 0 !important; }
     #player-container-id { top: 0 !important; }
@@ -296,7 +314,55 @@
     }
   }
 
-  function ensureMinimizeButton() {
+  // Style the existing VOT controls in place so their touch handlers and accessible labels survive.
+  const TOOLBAR_CSS = `
+    @media (orientation: portrait) {
+      .vot-overlay__segmented-button[data-position="default"] {
+        top: 6px !important; left: 48px !important; right: auto !important;
+        transform: none !important; border-radius: 20px !important;
+      }
+      @supports selector(:has(*)) {
+        .vot-overlay__segmented-button[data-position="default"]:not([aria-hidden="true"]) {
+          opacity: var(--ytt-toolbar-opacity, 0) !important;
+          visibility: var(--ytt-toolbar-visibility, hidden) !important;
+        }
+      }
+      .vot-overlay__segmented-button .vot-segmented-button {
+        background: rgba(10,10,12,.62) !important; border-radius: 20px !important;
+        border: 1px solid rgba(255,255,255,.16) !important; color: white !important;
+      }
+      .vot-overlay__segmented-button .vot-segmented-button:not([data-status="error"]) .vot-segment-label {
+        position: absolute !important; width: 1px !important; height: 1px !important;
+        clip-path: inset(50%) !important;
+      }
+      .vot-segmented-button[data-status="error"] .vot-segment-label {
+        position: fixed !important; top: 48px; left: 12px; max-width: calc(100vw - 24px) !important;
+        box-sizing: border-box; padding: 5px 10px; border-radius: 12px; pointer-events: none;
+        background: rgba(18,18,18,.92); color: white; font-size: 12px; white-space: normal !important;
+      }
+      .vot-overlay__segmented-button .vot-translate-button {
+        gap: 0 !important; padding: 0 0 0 10px !important; min-width: 0 !important;
+      }
+      .vot-overlay__segmented-button .vot-dropdown-arrow { margin: 0 !important; }
+      .vot-segmented-button[data-loading="true"] .vot-translate-button { color: #90caf9 !important; }
+      @media (max-width: 350px) {
+        .vot-overlay__segmented-button .vot-segment-only-icon { width: 30px !important; min-width: 30px !important; }
+      }
+    }
+  `;
+
+  function ensureToolbar() {
+    // The mobile site's theme can change after sign-in and need not match the OS theme.
+    const page = document.documentElement;
+    const text = getComputedStyle(page).color.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (text) page.classList.toggle("ytt-light", Number(text[2]) < 128);
+    const root = document.querySelector("#player-container-id vot-shadow-host")?.shadowRoot;
+    if (root && !root.getElementById("ytt-toolbar")) {
+      const style = document.createElement("style");
+      style.id = "ytt-toolbar";
+      style.textContent = TOOLBAR_CSS;
+      root.appendChild(style);
+    }
     const host = document.querySelector("#player-control-overlay .player-controls-content");
     if (!host || host.querySelector(".ytt-down")) return;
     const svgNs = "http://www.w3.org/2000/svg";
@@ -329,7 +395,7 @@
       reportProgress(e.target);
     }, true);
     addEventListener("resize", reportRect);
-    setInterval(() => { reportRect(); ensureMinimizeButton(); }, 600);
+    setInterval(() => { reportRect(); ensureToolbar(); }, 600);
   }
 
   // ---------------------------------------------------------------- entry points for the app

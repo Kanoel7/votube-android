@@ -150,7 +150,7 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.parseColor("#0F0F0F")),
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.parseColor("#0F0F0F"))
         )
         super.onCreate(savedInstanceState)
@@ -307,6 +307,7 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
         binding.root.removeCallbacks(clearClosedPlayer)
         playerVideoId = id
         playerPosition = 0.0
+        binding.playerBackdrop.clearTint()
         player.url = target
         player.playing = false
         binding.miniPlayer.setProgress(0f)
@@ -392,6 +393,7 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             if (customFullscreenView == null) {
                 topInsetPx = sysBars.top
+                binding.playerBackdrop.barHeight = topInsetPx
                 bottomInsetPx = maxOf(sysBars.bottom, ime.bottom)
                 binding.webContainer.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInsetPx)
                 binding.miniPlayer.setContentInsets(sysBars.left, sysBars.top, sysBars.right, bottomInsetPx)
@@ -596,6 +598,7 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
         mini.listener = object : MiniPlayerLayout.Listener {
             override fun onPlayerStateChanged(state: MiniPlayerLayout.State) {
                 player.js(jsSetMini(state == MiniPlayerLayout.State.MINI))
+                if (state == MiniPlayerLayout.State.EXPANDED) binding.root.postDelayed({ tintStatusBar() }, 420)
                 updateKeepScreenAwake()
                 binding.root.postDelayed({ if (!isDestroyed) movePillAwayFromMini() }, 320)
                 schedulePipSync()
@@ -635,6 +638,16 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
         }
     }
 
+    private fun tintStatusBar() {
+        if (topInsetPx == 0 || rendererGone || playerVideoId == null || !hasWindowFocus() ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || isInPictureInPictureMode ||
+            customFullscreenView != null || binding.miniPlayer.state != MiniPlayerLayout.State.EXPANDED
+        ) return
+        val bounds = binding.miniPlayer.videoBounds()
+        if (bounds.top != topInsetPx || bounds.isEmpty) return
+        binding.playerBackdrop.sample(window, bounds)
+    }
+
     private val shellListener = object : AppShellListener {
         override fun onOpenVideo(url: String) = openVideo(url)
 
@@ -667,6 +680,7 @@ class MainActivity : AppCompatActivity(), VotSettingsHost {
 
         override fun onProgress(positionSec: Double, durationSec: Double) {
             playerPosition = positionSec
+            tintStatusBar()
             binding.miniPlayer.setProgress((positionSec / durationSec).toFloat())
         }
     }
