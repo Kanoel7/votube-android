@@ -160,7 +160,8 @@ class VotScriptManager(
 
         fun isValidVotScript(scriptContent: String): Boolean {
             if (scriptContent.length < MIN_VALID_SCRIPT_BYTES) return false
-            val header = scriptContent.take(12_000)
+            // The bundled metadata block exceeds 12,000 characters on CRLF checkouts.
+            val header = scriptContent.take(16_384)
             return header.contains("==UserScript==") &&
                 header.contains("==/UserScript==") &&
                 header.contains("@namespace") &&
