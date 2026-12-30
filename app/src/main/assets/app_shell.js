@@ -53,7 +53,14 @@
       #player-control-overlay .player-controls-bottom-left { left: -8px !important; }
       #player-control-overlay .player-controls-bottom-right { right: 4px !important; }
       #player-control-overlay .player-controls-top { right: 4px !important; }
-      #player-control-overlay .ytProgressBarLineProgressBarLine { transform: scaleY(.72); }
+      #player-control-overlay .ytProgressBarLineProgressBarLine,
+      #player-control-overlay .ytChapteredProgressBarHost { transform: scaleY(.72); }
+      #player-control-overlay .ytwPlayerTimeDisplayPill {
+        background: rgba(0,0,0,.42) !important; border-radius: 16px;
+      }
+      #player-container-id:has(#player-control-overlay.fadein) .ytp-caption-window-bottom {
+        translate: 0 -28px;
+      }
       #player-container-id:has(#player-control-overlay.fadein) {
         --ytt-toolbar-opacity: 1; --ytt-toolbar-visibility: visible;
       }
