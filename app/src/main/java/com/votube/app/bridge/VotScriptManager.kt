@@ -142,7 +142,7 @@ class VotScriptManager(
         const val BUNDLED_VOT_ASSET = "vot-min.user.js"
         const val OVERRIDE_FILENAME = "vot-override.user.js"
         const val OFFICIAL_UPDATE_URL =
-            "https://raw.githubusercontent.com/ilyhalight/voice-over-translation/master/dist/vot-min.user.js"
+            "https://github.com/ilyhalight/voice-over-translation/releases/latest/download/vot-min.user.js"
         private const val MIN_VALID_SCRIPT_BYTES = 50_000L
 
         private val VERSION_REGEX = Regex("""//\s*@version\s+([^\s\r\n]+)""")
