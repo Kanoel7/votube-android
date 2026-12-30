@@ -4,11 +4,13 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.votube.app.bridge.VotScriptManager
+import com.votube.app.bridge.WebRole
 import com.votube.app.util.YouTubeUrlParser
 
 interface WebNavigationCallbacks {
@@ -18,6 +20,12 @@ interface WebNavigationCallbacks {
     fun onMainFrameError(description: String, failingUrl: String)
     fun onVotInjected(url: String)
     fun onOpenExternalUrl(intent: Intent)
+
+    /** Lets the app send a page-level navigation to the other WebView. Return true when handled. */
+    fun onRouteNavigation(url: String): Boolean
+
+    /** The WebView's own process died; every WebView in the app is unusable from now on. */
+    fun onRendererGone(crashed: Boolean)
 }
 
 /**
@@ -26,6 +34,7 @@ interface WebNavigationCallbacks {
  */
 class VotWebViewClient(
     private val scriptManager: VotScriptManager,
+    private val role: WebRole,
     private val documentStartSupported: Boolean,
     private val callbacks: WebNavigationCallbacks
 ) : WebViewClient() {
@@ -50,6 +59,8 @@ class VotWebViewClient(
             }
             return true
         }
+
+        if (request.isForMainFrame && callbacks.onRouteNavigation(url)) return true
 
         if (YouTubeUrlParser.shouldOpenInsideApp(url)) {
             // Keep auth & consent URLs untouched; normalize bare youtu.be shortlinks to m.youtube.com
@@ -125,9 +136,21 @@ class VotWebViewClient(
         }
     }
 
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        Log.e(TAG, "WebView renderer gone in $role, crashed=${detail.didCrash()}")
+        callbacks.onRendererGone(detail.didCrash())
+        return true // Returning false would take the whole app down.
+    }
+
     private fun injectPolyfillFallback(view: WebView) {
         val polyfill = runCatching { scriptManager.loadGmPolyfill() }.getOrNull() ?: return
         view.evaluateJavascript(polyfill, null)
+        injectShell(view)
+    }
+
+    private fun injectShell(view: WebView) {
+        val shell = runCatching { scriptManager.loadShellScript(role) }.getOrNull() ?: return
+        view.evaluateJavascript(shell, null)
     }
 
     fun injectVotEngine(view: WebView, url: String) {
@@ -146,6 +169,7 @@ class VotWebViewClient(
             if (polyfill != null) {
                 view.evaluateJavascript(polyfill, null)
             }
+            injectShell(view)
 
             val wrapped = buildString(votScript.length + 256) {
                 append("(function(){\n")

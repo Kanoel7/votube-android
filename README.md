@@ -16,7 +16,8 @@ https://github.com/Kanoel7/votube-android/releases/latest/download/source.json
 - Open a video and use the VOT overlay to translate. Choose the source language manually if detection is wrong. The floating VOT button opens native settings. On iPad reload the page to apply new translation defaults.
 - SponsorBlock is off by default. Enable it for timeline markers, choose categories and optionally turn on automatic skipping. Tap **Отменить** to replay a skipped section. Coverage depends on community contributions and the player's web layout. Native full-screen controls may not display markers.
 - An optional outline makes the YouTube Skip button easier to find. You must still press it yourself. VOTube does not block YouTube ads or force a seek through them.
-- With background audio on, the Android Home button keeps a playing video's sound running. Turn it off to use Picture in Picture instead, where YouTube may pause the video in a small window.
+- On Android, swipe down on a video or press Back to keep watching while browsing. Drag the mini player to move it, pinch to resize it and tap to expand. The play/pause button controls playback and the close button stops it.
+- Picture in Picture and background audio are independent Android settings. With Picture in Picture enabled, going Home during playback opens a floating video on supported devices. To listen with the screen locked, enable background audio.
 - Picture in Picture, background audio and sign-in depend on the OS, WebView and service policies. Some videos and accounts may not work. Android also accepts YouTube links via Share and supports updating the VOT script from its upstream release.
 
 ## Privacy and terms

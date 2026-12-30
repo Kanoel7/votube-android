@@ -110,6 +110,30 @@ object YouTubeUrlParser {
         return path.startsWith("/watch") || path.startsWith("/shorts/") || path.startsWith("/live/")
     }
 
+    /** Video id of a regular video link (`/watch?v=` or `youtu.be/`), or null for any other page. */
+    fun watchVideoId(url: String?): String? {
+        if (url.isNullOrBlank()) return null
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase() ?: return null
+        if (host !in YOUTUBE_HOSTS) return null
+        val path = uri.rawPath.orEmpty()
+        val id = when {
+            host.endsWith("youtu.be") -> path.trim('/').substringBefore('/')
+            path == "/watch" -> parseQueryParams(uri.rawQuery)["v"]
+            else -> null
+        }
+        return id?.takeIf { it.isNotBlank() }
+    }
+
+    /** Link that reopens [videoId] at [positionSec], keeping the playlist of [currentUrl]. */
+    fun watchUrlAt(currentUrl: String, videoId: String, positionSec: Int): String {
+        val query = parseQueryParams(runCatching { URI(currentUrl).rawQuery }.getOrNull())
+        return buildWatchUrl(videoId, positionSec.takeIf { it > 0 }?.let { "${it}s" }, query["list"])
+    }
+
+    fun isMusicHost(url: String?): Boolean =
+        runCatching { URI(url.orEmpty()).host?.lowercase() == "music.youtube.com" }.getOrDefault(false)
+
     fun isYouTubeHost(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
         val host = runCatching { URI(url).host?.lowercase()?.trimEnd('.') }.getOrNull() ?: return false

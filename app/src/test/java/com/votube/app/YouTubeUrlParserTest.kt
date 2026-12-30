@@ -73,4 +73,23 @@ class YouTubeUrlParserTest {
         assertFalse(cleaned.contains("Version/4.0"))
         assertTrue(cleaned.contains("Chrome/131.0.6778.135 Mobile Safari/537.36"))
     }
+
+    @Test
+    fun watchVideoId_readsVideoLinksOnly() {
+        assertEquals("abc", YouTubeUrlParser.watchVideoId("https://m.youtube.com/watch?v=abc&t=5s#bottom-sheet"))
+        assertEquals("abc", YouTubeUrlParser.watchVideoId("https://youtu.be/abc?si=x"))
+        for (other in listOf(null, "", "about:blank", "https://m.youtube.com/", "https://m.youtube.com/shorts/abc",
+            "https://m.youtube.com/@channel", "https://m.youtube.com/watch", "https://example.com/watch?v=abc")) {
+            assertEquals(other, null, YouTubeUrlParser.watchVideoId(other))
+        }
+    }
+
+    @Test
+    fun watchUrlAt_keepsPlaylist_andReplacesPosition() {
+        assertEquals(
+            "https://m.youtube.com/watch?v=new&list=PL1&t=75s",
+            YouTubeUrlParser.watchUrlAt("https://m.youtube.com/watch?v=old&list=PL1&t=3s", "new", 75)
+        )
+        assertEquals("https://m.youtube.com/watch?v=a", YouTubeUrlParser.watchUrlAt("", "a", 0))
+    }
 }

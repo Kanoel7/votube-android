@@ -27,6 +27,7 @@ interface VotSettingsHost {
     fun getXhrRequestCount(): Int
     fun onVotSettingUpdated(key: String, oldRaw: String?, newRaw: String)
     fun onBackgroundAudioToggled(enabled: Boolean)
+    fun onPipToggled()
     fun onNavigateHome()
     fun onNavigateBack()
     fun onReloadPage()
@@ -256,6 +257,7 @@ class VotSettingsBottomSheet : BottomSheetDialogFragment() {
         binding.switchPip.isChecked = storage.pipEnabled
         binding.switchPip.setOnCheckedChangeListener { _, isChecked ->
             storage.pipEnabled = isChecked
+            host.onPipToggled()
         }
     }
 

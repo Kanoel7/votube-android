@@ -7,7 +7,7 @@
     android:background="@color/yt_bg_primary">
 
     <!-- Main YouTube WebView container (padded for system bars when not fullscreen) -->
-    <FrameLayout
+    <com.votube.app.ui.PipFrameLayout
         android:id="@+id/webContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -30,10 +30,100 @@
             android:progressTint="@color/yt_accent"
             android:progressBackgroundTint="@android:color/transparent"
             android:visibility="gone" />
-    </FrameLayout>
+    </com.votube.app.ui.PipFrameLayout>
+
+    <!-- Player page: full screen, or a floating mini window over the feed -->
+    <com.votube.app.ui.MiniPlayerLayout
+        android:id="@+id/miniPlayer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <View
+            android:id="@+id/playerBackdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/yt_bg_primary" />
+
+        <FrameLayout
+            android:id="@+id/playerCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/yt_bg_primary">
+
+            <com.votube.app.VotWebView
+                android:id="@+id/playerWebView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/yt_bg_primary" />
+
+            <!-- Covers the page until the new video starts -->
+            <FrameLayout
+                android:id="@+id/playerPoster"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/yt_bg_primary"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/playerPosterImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/black"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:id="@+id/playerSpinner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:indeterminate="true"
+                    app:indicatorColor="@android:color/white"
+                    app:indicatorSize="42dp"
+                    app:trackThickness="3dp" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/miniControls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/miniPlayPause"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="top|start"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_mini_button"
+                android:contentDescription="@string/mini_pause"
+                android:padding="8dp"
+                android:src="@drawable/ic_pause" />
+
+            <ImageView
+                android:id="@+id/miniClose"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_mini_button"
+                android:contentDescription="@string/mini_close"
+                android:padding="8dp"
+                android:src="@drawable/ic_close" />
+
+            <ProgressBar
+                android:id="@+id/miniProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom"
+                android:max="1000"
+                android:progressBackgroundTint="#66FFFFFF"
+                android:progressTint="@color/yt_accent" />
+        </FrameLayout>
+    </com.votube.app.ui.MiniPlayerLayout>
 
     <!-- Fullscreen YouTube video container -->
-    <FrameLayout
+    <com.votube.app.ui.PipFrameLayout
         android:id="@+id/fullscreenContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

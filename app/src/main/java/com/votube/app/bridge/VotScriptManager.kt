@@ -51,6 +51,11 @@ class VotScriptManager(
         return bootstrap
     }
 
+    fun loadShellScript(role: WebRole): String =
+        context.assets.open(SHELL_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            .replace("__VOTUBE_BRIDGE_TOKEN__", bridgeToken)
+            .replace("__YTT_ROLE__", role.jsName)
+
     fun loadExtensionsScript(): String {
         cachedExtensions?.let { return it }
         val loaded = context.assets.open(EXTENSIONS_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -138,6 +143,7 @@ class VotScriptManager(
 
     companion object {
         const val POLYFILL_ASSET = "vot_gm_polyfill.js"
+        const val SHELL_ASSET = "app_shell.js"
         const val EXTENSIONS_ASSET = "votube_extensions.js"
         const val BUNDLED_VOT_ASSET = "vot-min.user.js"
         const val OVERRIDE_FILENAME = "vot-override.user.js"
