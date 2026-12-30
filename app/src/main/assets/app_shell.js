@@ -80,6 +80,15 @@
       border: 0; background: none; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.6));
     }
     .ytt-down:active { opacity: .6; }
+    .ytt-resume {
+      position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%;
+      border: 0; background: rgba(0,0,0,.55); color: white; z-index: 4;
+    }
+    .ytt-resume::after {
+      content: ""; display: block; margin: auto; transform: translateX(2px);
+      width: 0; height: 0; border: 11px solid transparent; border-left: 18px solid; border-right: 0;
+    }
+    html.ytt-mini .ytt-resume { display: none; }
     /* On its side the phone is lower than a full-width video: fit the picture to the height instead.
        The width check keeps an open keyboard from looking like landscape. */
     @media (orientation: landscape) and (min-width: 560px) {
@@ -358,6 +367,31 @@
     }
   `;
 
+  // If paused before YouTube mounts its controls, the page can wait for playback to resume
+  // before creating the play button. Only offer a manual resume while its controls are empty.
+  function ensureResumeButton() {
+    const box = document.querySelector("#player-container-id");
+    if (!box) return;
+    const previous = box.querySelector(".ytt-resume");
+    const video = box.querySelector("#movie_player video");
+    if (!video?.paused || video.ended || video.error || !video.currentTime ||
+        !box.querySelector("#player-control-container ytm-watch-player-controls:empty")) {
+      previous?.remove();
+      return;
+    }
+    if (previous) return;
+    const button = document.createElement("button");
+    button.className = "ytt-resume";
+    button.setAttribute("aria-label", "Продолжить воспроизведение");
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      const current = box.querySelector("#movie_player video");
+      if (current?.paused) current.play().catch(() => {});
+      button.remove();
+    });
+    box.appendChild(button);
+  }
+
   function ensureToolbar() {
     // The mobile site's theme can change after sign-in and need not match the OS theme.
     const page = document.documentElement;
@@ -402,7 +436,7 @@
       reportProgress(e.target);
     }, true);
     addEventListener("resize", reportRect);
-    setInterval(() => { reportRect(); ensureToolbar(); }, 600);
+    setInterval(() => { reportRect(); ensureResumeButton(); ensureToolbar(); }, 600);
   }
 
   // ---------------------------------------------------------------- entry points for the app

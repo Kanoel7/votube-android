@@ -7,7 +7,8 @@ const source = readFileSync('app/src/main/assets/app_shell.js', 'utf8');
 
 // Exercise capture-phase routing before the document and player finish loading.
 function page(role, origin = 'https://m.youtube.com', frame = false) {
-  const clicks = [], calls = [];
+  const clicks = [], calls = [], timers = [];
+  let onReady;
   class HTMLAnchorElement {
     constructor(href) { this.href = href; this.localName = 'a'; }
   }
@@ -15,7 +16,13 @@ function page(role, origin = 'https://m.youtube.com', frame = false) {
   window.top = frame ? {} : window;
   const context = {
     window, URL, HTMLAnchorElement, location: new URL(origin), document: {},
-    MutationObserver: class { observe() {} },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe() { onReady = this.callback; }
+      disconnect() {}
+    },
+    setInterval(fn) { timers.push(fn); },
+    getComputedStyle() { return { color: 'rgb(241, 241, 241)' }; },
     matchMedia: () => ({ matches: false }),
     addEventListener(type, fn) { if (type === 'click') clicks.push(fn); },
     YttShell: {
@@ -27,6 +34,18 @@ function page(role, origin = 'https://m.youtube.com', frame = false) {
   runInNewContext(script, context);
   return {
     calls,
+    mountPlayer(box) {
+      Object.assign(context.document, {
+        documentElement: { classList: { toggle() {} }, appendChild() {} },
+        createElement() { return { setAttribute() {}, addEventListener(type, fn) { this[type] = fn; } }; },
+        querySelector(selector) { return selector === '#player-container-id' ? box : null; },
+        querySelectorAll: () => [],
+        addEventListener() {}
+      });
+      context.innerWidth = 400;
+      onReady();
+      return () => timers.forEach(fn => fn());
+    },
     click(href) {
       let prevented = false, stopped = false;
       const target = new HTMLAnchorElement(href);
@@ -64,4 +83,28 @@ test('do not redirect watch links in frames, on other origins or on YouTube Musi
     assert.equal(feed.click('https://m.youtube.com/watch?v=abc'), false);
     assert.deepEqual(feed.calls, []);
   }
+});
+
+test('an early pause offers manual resume only until YouTube mounts its own controls', () => {
+  let button, hasControls = false, plays = 0;
+  const video = { paused: true, currentTime: 4, play() { plays++; return Promise.resolve(); } };
+  const tick = page('player').mountPlayer({
+    getBoundingClientRect: () => ({ width: 0 }),
+    querySelector(selector) {
+      if (selector === '.ytt-resume') return button;
+      if (selector === '#movie_player video') return video;
+      if (selector.endsWith('ytm-watch-player-controls:empty')) return hasControls ? null : {};
+      return null;
+    },
+    appendChild(node) { button = node; node.remove = () => { button = null; }; }
+  });
+  tick();
+  assert.equal(plays, 0);
+  assert.equal(button.className, 'ytt-resume');
+  button.click({ stopPropagation() {} });
+  assert.equal(plays, 1);
+  tick();
+  hasControls = true;
+  tick();
+  assert.equal(button, null);
 });
